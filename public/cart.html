@@ -1,0 +1,33 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตะกร้าสินค้า — GEAR//UP</title><link rel="stylesheet" href="/style.css"></head><body>
+<nav id="nav"></nav><main>
+  <div class="eyebrow">YOUR SELECTION</div><h1 class="page-title">ตะกร้าสินค้า</h1><p class="page-subtitle">ตรวจสอบรายการก่อนยืนยันคำสั่งซื้อ</p>
+  <div class="cart-layout"><section><div class="table-wrap"><table><thead><tr><th>สินค้า</th><th>ราคา</th><th>จำนวน</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><div id="empty" class="empty" style="display:none;margin-top:14px">ยังไม่มีสินค้าในตะกร้า <a href="/" style="color:#c4b5fd">เลือกซื้อสินค้า</a></div>
+  <section style="margin-top:22px"><h2 class="page-title" style="font-size:1.35rem">คำสั่งซื้อของฉัน</h2><div id="mine" class="panel"></div></section></section>
+  <aside class="panel cart-summary"><div class="eyebrow">ORDER SUMMARY</div><h2 style="font-family:Kanit;margin:8px 0">สรุปคำสั่งซื้อ</h2><div class="cart-total"><span>ยอดรวม</span><strong id="total">฿0</strong></div>
+    <label for="address" class="muted">ที่อยู่จัดส่ง</label><textarea id="address" placeholder="กรอกที่อยู่จัดส่ง" rows="4"></textarea><p id="msg" class="muted"></p><button id="order" style="width:100%">ยืนยันคำสั่งซื้อ →</button><a class="btn secondary" href="/" style="width:100%;margin-top:9px">เลือกซื้อสินค้าต่อ</a></aside>
+  </div>
+</main><script src="/js/common.js"></script><script>
+const $ = (id) => document.getElementById(id); let products = {};
+async function draw() {
+  const cart = Cart.get(); let total = 0;
+  for (const c of cart) if (!products[c.productId]) products[c.productId] = await api('/api/products/' + c.productId).catch(() => null);
+  $('rows').innerHTML = cart.map((c, i) => { const p = products[c.productId]; if (!p) return '';
+    total += p.price * c.qty;
+    return `<tr><td><strong>${esc(p.name)}</strong><div class="muted">${esc(p.category)}</div></td><td>${baht(p.price)}</td>
+      <td><input type="number" min="1" max="${p.stock}" value="${c.qty}" style="width:78px" onchange="setQty(${i},this.value)"></td>
+      <td><button class="danger" onclick="rm(${i})">ลบ</button></td></tr>`; }).join('');
+  $('empty').style.display = cart.length ? 'none' : 'block'; $('total').textContent = baht(total);
+}
+function setQty(i, v) { const c = Cart.get(); c[i].qty = Math.max(1, +v || 1); Cart.set(c); draw(); }
+function rm(i) { const c = Cart.get(); c.splice(i, 1); Cart.set(c); draw(); }
+async function mine() {
+  const os = await api('/api/orders/mine').catch(() => []);
+  $('mine').innerHTML = os.map((o) => `<p><strong>${new Date(o.createdAt).toLocaleString('th-TH')}</strong> · ${baht(o.total)} · ${esc(o.status)}<br><span class="muted">${o.items.map((i) => esc(i.name) + ' × ' + i.qty).join(', ')}</span></p>`).join('') || '<p class="muted">ยังไม่มีคำสั่งซื้อ</p>';
+}
+$('order').onclick = async () => { try {
+  await api('/api/orders', { method: 'POST', body: { items: Cart.get(), address: $('address').value } });
+  Cart.clear(); $('msg').textContent = 'สั่งซื้อสำเร็จ'; $('msg').className = 'success'; products = {}; draw(); mine();
+} catch (e) { $('msg').textContent = e.message + (e.message.includes('เข้าสู่ระบบ') ? ' — กรุณาเข้าสู่ระบบก่อน' : ''); $('msg').className = 'err'; } };
+(async()=>{await renderNav();draw();mine()})();
+</script></body></html>

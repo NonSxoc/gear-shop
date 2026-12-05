@@ -1,0 +1,36 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Console — GEAR//UP</title><link rel="stylesheet" href="/style.css"></head><body>
+<nav id="nav"></nav><main><div class="eyebrow">CONTROL CENTER</div><h1 class="page-title">จัดการสินค้า</h1><p class="page-subtitle">เพิ่ม แก้ไข และดูแลรายการสินค้าในร้าน</p>
+  <section class="panel" style="margin-bottom:22px"><h2 style="font-family:Kanit;margin-top:0">ข้อมูลสินค้า</h2>
+    <form id="f" class="form-grid" onsubmit="return false"><input type="hidden" id="id">
+      <input id="name" placeholder="ชื่อสินค้า" class="full" required>
+      <input id="price" type="number" min="0" placeholder="ราคา (บาท)" required><input id="stock" type="number" min="0" placeholder="สต็อก">
+      <input id="category" placeholder="หมวดหมู่" required><input id="brand" placeholder="แบรนด์">
+      <input id="imageUrl" placeholder="URL รูปภาพสินค้า" class="full">
+      <textarea id="description" placeholder="รายละเอียดสินค้า" class="full" rows="3"></textarea>
+      <div class="full" style="display:flex;flex-wrap:wrap;gap:9px"><button id="save">บันทึกสินค้า</button><button class="secondary" id="reset" type="button">ล้างฟอร์ม</button><span id="msg" class="err"></span></div>
+    </form>
+  </section>
+  <div class="section-head"><div><h2>รายการสินค้า</h2><p>ข้อมูลถูกอ่านและบันทึกผ่าน MongoDB</p></div><span class="nav-pill" id="count">กำลังโหลด...</span></div>
+  <div class="table-wrap"><table><thead><tr><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th>ราคา</th><th>สต็อก</th><th>การจัดการ</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="section-head"><div><h2>คำสั่งซื้อทั้งหมด</h2><p>ตรวจสอบรายการและอัปเดตสถานะคำสั่งซื้อ</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>ลูกค้า</th><th>รายการ</th><th>ยอดรวม</th><th>สถานะ</th></tr></thead><tbody id="orders"></tbody></table></div>
+</main><script src="/js/common.js"></script><script>
+const $ = (id) => document.getElementById(id); const fields = ['name','price','stock','category','brand','imageUrl','description']; let list=[];
+async function load() {
+  list=await api('/api/products'); $('count').textContent=list.length+' รายการ';
+  $('rows').innerHTML=list.map(p=>`<tr><td><strong>${esc(p.name)}</strong><div class="muted">${esc(p.brand||'')}</div></td><td>${esc(p.category)}</td><td>${baht(p.price)}</td><td>${p.stock}</td><td><button class="secondary" onclick="edit('${p._id}')">แก้ไข</button> <button class="danger" onclick="del('${p._id}')">ลบ</button></td></tr>`).join('');
+  const os=await api('/api/orders');
+  $('orders').innerHTML=os.map(o=>`<tr><td>${esc(o.userId?.username)}</td><td>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')}</td><td>${baht(o.total)}</td><td><select onchange="setStatus('${o._id}',this.value)">${['pending','paid','shipped','cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="4" class="muted">ยังไม่มีคำสั่งซื้อ</td></tr>';
+}
+function edit(id){const p=list.find(x=>x._id===id);$('id').value=id;fields.forEach(k=>($(k).value=p[k]??''));scrollTo({top:0,behavior:'smooth'});}
+function reset(){$('id').value='';fields.forEach(k=>($(k).value=''));$('msg').textContent='';}
+async function del(id){if(confirm('ยืนยันลบสินค้านี้?')){await api('/api/products/'+id,{method:'DELETE'});load();}}
+const setStatus=(id,status)=>api(`/api/orders/${id}/status`,{method:'PUT',body:{status}});
+$('reset').onclick=reset;
+$('save').onclick=async()=>{const body=Object.fromEntries(fields.map(k=>[k,$(k).value]));const id=$('id').value;
+  try{await api('/api/products'+(id?'/'+id:''),{method:id?'PUT':'POST',body});reset();load();$('msg').textContent='บันทึกสำเร็จ';$('msg').className='success';}
+  catch(e){$('msg').textContent=e.message;}
+};
+(async()=>{const me=await renderNav();if(me?.role!=='admin'){document.querySelector('main').innerHTML='<div class="panel err">เฉพาะผู้ดูแลระบบเท่านั้น <a href="/login.html">เข้าสู่ระบบ</a></div>';return;}load();})();
+</script></body></html>

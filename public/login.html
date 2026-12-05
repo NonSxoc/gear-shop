@@ -1,0 +1,11 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เข้าสู่ระบบ — GEAR//UP</title><link rel="stylesheet" href="/style.css"></head><body><nav id="nav"></nav>
+<div class="box"><div class="eyebrow">WELCOME BACK</div><h2 id="title">เข้าสู่ระบบ</h2><p class="muted" style="margin:0">เข้าสู่ระบบเพื่อจัดการคำสั่งซื้อและบัญชีของคุณ</p>
+  <label class="muted" for="u">ชื่อผู้ใช้</label><input id="u" placeholder="username" autocomplete="username">
+  <label class="muted" for="p">รหัสผ่าน</label><input id="p" type="password" placeholder="password" autocomplete="current-password">
+  <div id="err" class="err"></div><button id="go">เข้าสู่ระบบ</button><a href="#" id="toggle" class="muted" style="text-align:center">ยังไม่มีบัญชี? สมัครสมาชิก</a>
+</div><script src="/js/common.js"></script><script>
+let mode='login';const $=id=>document.getElementById(id);renderNav();
+$('toggle').onclick=e=>{e.preventDefault();mode=mode==='login'?'register':'login';$('title').textContent=$('go').textContent=mode==='login'?'เข้าสู่ระบบ':'สมัครสมาชิก';$('toggle').textContent=mode==='login'?'ยังไม่มีบัญชี? สมัครสมาชิก':'มีบัญชีแล้ว? เข้าสู่ระบบ';};
+$('go').onclick=async()=>{try{const me=await api('/api/auth/'+mode,{method:'POST',body:{username:$('u').value,password:$('p').value}});location.href=me.role==='admin'?'/admin.html':'/';}catch(e){$('err').textContent=e.message;}};
+</script></body></html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEAR//UP — Gaming Store</title><meta name="theme-color" content="#090b12">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/style.css"></head><body>
+<nav id="nav"></nav>
+<main>
+  <section class="hero">
+    <div>
+      <div class="eyebrow">LEVEL UP YOUR SETUP</div>
+      <h1>อุปกรณ์ที่ใช่<br><span>พาเกมคุณไปอีกระดับ</span></h1>
+      <p>เลือกอุปกรณ์เกมมิ่งที่ตอบโจทย์ทุกสไตล์ ตั้งแต่เมาส์ คีย์บอร์ด ไปจนถึงหูฟังสำหรับเกมเมอร์ตัวจริง</p>
+      <div class="hero-actions"><a class="btn" href="#products">เลือกซื้อสินค้า <span>↗</span></a><a class="btn secondary" href="/cart.html">ดูตะกร้าสินค้า</a></div>
+    </div>
+    <div class="hero-art"><img src="/images/hero-gaming.jpg" alt="Gaming setup" onerror="this.src='/images/gear-setup.svg'"></div>
+  </section>
+  <section class="stats">
+    <div class="stat"><strong>32+ ITEMS</strong><span>อุปกรณ์เกมมิ่งให้เลือก</span></div>
+    <div class="stat"><strong>4 CATEGORIES</strong><span>เลือกดูตามหมวดหมู่</span></div>
+    <div class="stat"><strong>GEAR UP</strong><span>พร้อมอัปเกรดทุกแมตช์</span></div>
+  </section>
+  <section id="products">
+    <div class="section-head"><div><div class="eyebrow">OUR COLLECTION</div><h2>เลือกอุปกรณ์ของคุณ</h2><p>ค้นหา เปรียบเทียบ แล้วเลือกไอเทมที่เหมาะกับสไตล์การเล่น</p></div></div>
+    <div class="toolbar">
+      <input id="q" placeholder="⌕  ค้นหาชื่อสินค้า หรือแบรนด์..." aria-label="ค้นหาสินค้า">
+      <select id="category"><option value="">ทุกหมวดหมู่</option></select>
+      <select id="sort"><option value="newest">มาใหม่</option><option value="price_asc">ราคาต่ำ → สูง</option><option value="price_desc">ราคาสูง → ต่ำ</option></select>
+    </div>
+    <div id="grid" class="grid"><div class="empty">กำลังโหลดสินค้า...</div></div>
+  </section>
+</main>
+<footer>GEAR//UP · Gaming Store — โปรเจกต์ระบบร้านค้าออนไลน์ด้วย MongoDB</footer>
+<dialog id="dlg"></dialog>
+<script src="/js/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+function fallbackFor(category) {
+  if ((category || '').includes('หูฟัง')) return '/images/headset.svg';
+  if ((category || '').includes('คีย์บอร์ด')) return '/images/keyboard.svg';
+  if ((category || '').includes('เมาส์')) return '/images/mouse.svg';
+  return '/images/gear-setup.svg';
+}
+async function load() {
+  try {
+    const qs = new URLSearchParams({ q: $('q').value, category: $('category').value, sort: $('sort').value });
+    const items = await api('/api/products?' + qs);
+    $('grid').innerHTML = items.map((p) => `
+      <article class="card">
+        <div class="product-media"><span class="product-tag">${esc(p.category)}</span>
+          <img src="${esc(p.imageUrl || fallbackFor(p.category))}" alt="${esc(p.name)}" loading="lazy"
+            onerror="this.onerror=null;this.src='${fallbackFor(p.category)}'">
+        </div>
+        <div class="body"><div class="product-brand">${esc(p.brand || 'Gaming Gear')}</div>
+          <h3>${esc(p.name)}</h3><div class="muted">พร้อมส่ง · คงเหลือ ${Number(p.stock || 0)} ชิ้น</div>
+          <div class="price">${baht(p.price)}</div>
+          <div class="card-actions"><button class="secondary" onclick="detail('${p._id}')">รายละเอียด</button>
+          <button onclick="add('${p._id}')">ใส่ตะกร้า +</button></div>
+        </div>
+      </article>`).join('') || '<div class="empty">ไม่พบสินค้าที่ตรงกับการค้นหา</div>';
+  } catch (e) { $('grid').innerHTML = `<div class="empty">${esc(e.message)} — กรุณารีเฟรชหน้าเว็บ</div>`; }
+}
+async function detail(id) {
+  const p = await api('/api/products/' + id);
+  $('dlg').innerHTML = `<img src="${esc(p.imageUrl || fallbackFor(p.category))}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${fallbackFor(p.category)}'">
+    <div class="product-brand" style="margin-top:16px">${esc(p.brand || 'Gaming Gear')} · ${esc(p.category)}</div>
+    <h2>${esc(p.name)}</h2><p class="muted">สินค้าพร้อมส่ง ${Number(p.stock || 0)} ชิ้น</p><p>${esc(p.description || 'อุปกรณ์เกมมิ่งสำหรับการใช้งานในทุกวัน')}</p>
+    <p class="price">${baht(p.price)}</p>
+    <div class="hero-actions"><button onclick="add('${p._id}')">ใส่ตะกร้า +</button><button class="secondary" onclick="$('dlg').close()">ปิด</button></div>`;
+  $('dlg').showModal();
+}
+function add(id) { Cart.add(id); alert('เพิ่มสินค้าลงตะกร้าแล้ว'); }
+(async () => {
+  await renderNav();
+  (await api('/api/products/categories')).forEach((c) => $('category').insertAdjacentHTML('beforeend', `<option value="${esc(c)}">${esc(c)}</option>`));
+  ['q', 'category', 'sort'].forEach((id) => $(id).addEventListener(id === 'q' ? 'input' : 'change', load));
+  load();
+})();
+</script></body></html>
